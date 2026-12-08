@@ -248,11 +248,5 @@ Admin requests send `Authorization: Bearer <token>`. There is no public sign-up:
 
 ---
 
-## 📱 Connect & Consult
-* **WhatsApp**: [Chat on WhatsApp (+254 742 250 184)](https://wa.me)
-* **Instagram**: [@ra_hvic](https://instagram.com)
-
----
-
 ## 📄 Disclaimer
 *This web application serves strictly as an informational fragrance catalog and scent consultation platform for **Mini Spectra (18ml)** perfumes curated by **@ra_hvic**. No financial transactions are processed on this site. Designer fragrance names are referenced solely to describe scent profiles.*

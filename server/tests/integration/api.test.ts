@@ -1,0 +1,204 @@
+// Integration tests against a REAL MongoDB. They are skipped unless TEST_MONGO_URI is set, e.g.
+//   TEST_MONGO_URI=mongodb://127.0.0.1:27017/minispectra_test npm test
+// WARNING: the database in TEST_MONGO_URI is wiped at the start of the run. Use a throwaway one.
+import '../setup';
+import assert from 'node:assert/strict';
+import type { Server } from 'node:http';
+import { after, before, describe, it } from 'node:test';
+import mongoose from 'mongoose';
+// setup.ts is imported first, so the env vars exist before src/config/env.ts loads
+import app from '../../src/app';
+import { connectDB } from '../../src/config/db';
+import { PERFUME_CATALOG } from '../../src/data/perfumeCatalog';
+import { Perfume } from '../../src/models/Perfume';
+
+const uri = process.env.TEST_MONGO_URI;
+const suite = uri ? describe : describe.skip;
+
+suite('API (needs MongoDB)', () => {
+  let server: Server;
+  let base = '';
+  let ownerToken = '';
+  let adminToken = '';
+  let customerToken = '';
+  let leadId = '';
+  let consultationId = '';
+
+  const call = async (method: string, path: string, body?: unknown, token?: string) => {
+    const res = await fetch(base + path, {
+      method,
+      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const json = (await res.json()) as Record<string, any>;
+    return { status: res.status, json };
+  };
+
+  before(async () => {
+    await connectDB();
+    await mongoose.connection.dropDatabase();
+    await Perfume.syncIndexes();
+    await mongoose.connection.collection('users').createIndex({ founder: 1 }, { unique: true, sparse: true });
+    await Perfume.insertMany(PERFUME_CATALOG);
+    await new Promise<void>((resolve) => { server = app.listen(0, () => resolve()); });
+    base = `http://127.0.0.1:${(server.address() as { port: number }).port}/api`;
+  });
+
+  after(async () => {
+    await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
+    await mongoose.disconnect();
+  });
+
+  it('reports a connected database', async () => {
+    const { json } = await call('GET', '/health');
+    assert.equal(json.database, 'connected');
+  });
+
+  describe('first-run setup and accounts', () => {
+    it('needs setup, creates the owner once, then closes', async () => {
+      assert.equal((await call('GET', '/auth/setup-status')).json.needsSetup, true);
+      const first = await call('POST', '/auth/setup', { name: 'Owner', email: 'owner@test.com', password: 'password123' });
+      assert.equal(first.status, 201);
+      assert.equal(first.json.user.role, 'owner');
+      assert.equal(first.json.user.password, undefined);
+      ownerToken = first.json.token;
+      const second = await call('POST', '/auth/setup', { name: 'Eve', email: 'eve@test.com', password: 'password123' });
+      assert.equal(second.status, 403);
+      assert.equal((await call('GET', '/auth/setup-status')).json.needsSetup, false);
+    });
+
+    it('owner creates an admin, and the admin can log in', async () => {
+      const created = await call('POST', '/users', { name: 'Admin', email: 'admin@test.com', password: 'password123' }, ownerToken);
+      assert.equal(created.status, 201);
+      assert.equal(created.json.data.role, 'admin');
+      const login = await call('POST', '/auth/login', { email: 'ADMIN@test.com', password: 'password123' });
+      assert.equal(login.status, 200);
+      adminToken = login.json.token;
+    });
+
+    it('registers a customer, ignoring any role in the body', async () => {
+      const res = await call('POST', '/auth/register', { name: 'Amina', email: 'amina@test.com', password: 'password123', role: 'owner' });
+      assert.equal(res.status, 201);
+      assert.equal(res.json.user.role, 'customer');
+      customerToken = res.json.token;
+      assert.equal((await call('POST', '/auth/register', { name: 'Dup', email: 'amina@test.com', password: 'password123' })).status, 409);
+    });
+
+    it('rejects wrong passwords with the same message as unknown emails', async () => {
+      const wrong = await call('POST', '/auth/login', { email: 'amina@test.com', password: 'nope-nope' });
+      const unknown = await call('POST', '/auth/login', { email: 'ghost@test.com', password: 'nope-nope' });
+      assert.equal(wrong.status, 401);
+      assert.equal(wrong.json.message, unknown.json.message);
+    });
+  });
+
+  describe('role guards', () => {
+    it('blocks customers from admin routes and admins from owner routes', async () => {
+      assert.equal((await call('GET', '/leads', undefined, customerToken)).status, 403);
+      assert.equal((await call('POST', '/perfumes', {}, customerToken)).status, 403);
+      assert.equal((await call('GET', '/users', undefined, adminToken)).status, 403);
+      assert.equal((await call('GET', '/customers', undefined, adminToken)).status, 200);
+      assert.equal((await call('GET', '/users', undefined, ownerToken)).status, 200);
+    });
+  });
+
+  describe('catalog', () => {
+    it('lists, filters and finds perfumes by code', async () => {
+      const all = await call('GET', '/perfumes');
+      assert.equal(all.json.count, 18);
+      const men = await call('GET', '/perfumes?gender=Men');
+      assert.ok(men.json.data.every((p: any) => p.gender === 'Men'));
+      const withUnisex = await call('GET', '/perfumes?gender=Men&includeUnisex=true');
+      assert.ok(withUnisex.json.count > men.json.count);
+      const one = await call('GET', `/perfumes/${all.json.data[0].code}`);
+      assert.equal(one.json.data.code, all.json.data[0].code);
+      assert.equal((await call('GET', '/perfumes/999')).status, 404);
+      assert.equal((await call('GET', '/perfumes?search=oud')).status, 200);
+    });
+
+    it('admin creates, updates (merging notes) and deletes a perfume', async () => {
+      const body = {
+        code: '900', spectraName: 'Test Scent', line: 'Standard', inspiredBy: 'Brand - Name', gender: 'Unisex',
+        family: 'Fresh & Citrus', occasion: ['Hot Weather'], description: 'A test.',
+        notes: { top: ['Lemon'], heart: ['Mint'], base: ['Musk'] },
+      };
+      assert.equal((await call('POST', '/perfumes', body, adminToken)).status, 201);
+      assert.equal((await call('POST', '/perfumes', body, adminToken)).status, 409);
+      assert.equal((await call('POST', '/perfumes', { ...body, code: '12' }, adminToken)).status, 400);
+
+      const upd = await call('PUT', '/perfumes/900', { notes: { top: ['Lime'] }, inStock: false }, adminToken);
+      assert.equal(upd.status, 200);
+      assert.deepEqual(upd.json.data.notes.top, ['Lime']);
+      assert.deepEqual(upd.json.data.notes.heart, ['Mint']);
+      assert.deepEqual(upd.json.data.notes.base, ['Musk']);
+      assert.equal(upd.json.data.inStock, false);
+
+      assert.equal((await call('DELETE', '/perfumes/900', undefined, adminToken)).status, 200);
+      assert.equal((await call('GET', '/perfumes/900')).status, 404);
+    });
+  });
+
+  describe('scent quiz', () => {
+    it('validates answers and returns up to 3 in-stock matches', async () => {
+      assert.equal((await call('POST', '/consultations', { family: 'x' })).status, 400);
+      const res = await call('POST', '/consultations', { family: 'Woody & Spicy', gender: 'Men', occasion: 'Date Night' });
+      assert.equal(res.status, 201);
+      assert.ok(res.json.recommendations.length > 0 && res.json.recommendations.length <= 3);
+      assert.ok(res.json.recommendations.every((p: any) => p.inStock));
+      consultationId = res.json.inquiryId;
+    });
+
+    it('admin sees inquiries and popularity stats', async () => {
+      assert.ok((await call('GET', '/consultations', undefined, adminToken)).json.count >= 1);
+      assert.equal((await call('GET', '/consultations/popular', undefined, adminToken)).status, 200);
+      assert.equal((await call('GET', '/consultations')).status, 401);
+    });
+  });
+
+  describe('WhatsApp leads', () => {
+    it('requires login, validates codes, records the lead and returns a wa.me link', async () => {
+      assert.equal((await call('GET', '/contact')).json.whatsapp.requiresLogin, true);
+      assert.equal(JSON.stringify((await call('GET', '/contact')).json).includes('254700000000'), false);
+      assert.equal((await call('POST', '/chat/whatsapp', {})).status, 401);
+      assert.equal((await call('POST', '/chat/whatsapp', { perfumeCodes: ['abc'] }, customerToken)).status, 400);
+      assert.equal((await call('POST', '/chat/whatsapp', { perfumeCodes: ['999'] }, customerToken)).status, 400);
+      const ok = await call('POST', '/chat/whatsapp', { perfumeCodes: ['108'], consultationId, note: 'Hi' }, customerToken);
+      assert.equal(ok.status, 201);
+      assert.ok(ok.json.url.startsWith('https://wa.me/254700000000?text='));
+      leadId = ok.json.inquiryId;
+    });
+
+    it('admin lists leads, filters by status and updates status', async () => {
+      const list = await call('GET', '/leads?status=new', undefined, adminToken);
+      assert.equal(list.json.total, 1);
+      assert.equal(list.json.data[0].customer.email, 'amina@test.com');
+      assert.equal((await call('GET', '/leads?status=bogus', undefined, adminToken)).status, 400);
+      assert.equal((await call('PATCH', `/leads/${leadId}`, { status: 'nope' }, adminToken)).status, 400);
+      assert.equal((await call('PATCH', '/leads/not-an-id', { status: 'closed' }, adminToken)).status, 400);
+      assert.equal((await call('PATCH', `/leads/${leadId}`, { status: 'contacted' }, customerToken)).status, 403);
+      const upd = await call('PATCH', `/leads/${leadId}`, { status: 'contacted' }, adminToken);
+      assert.equal(upd.json.data.status, 'contacted');
+      assert.equal((await call('GET', '/leads?status=new', undefined, adminToken)).json.total, 0);
+      assert.equal((await call('GET', '/leads?status=contacted', undefined, adminToken)).json.total, 1);
+    });
+  });
+
+  describe('passwords and account deletion', () => {
+    it('a password change signs out older tokens and returns a fresh one', async () => {
+      assert.equal((await call('PUT', '/auth/password', { currentPassword: 'wrong-wrong', newPassword: 'newpassword1' }, customerToken)).status, 400);
+      await new Promise((r) => setTimeout(r, 1100)); // tokens are compared in whole seconds
+      const res = await call('PUT', '/auth/password', { currentPassword: 'password123', newPassword: 'newpassword1' }, customerToken);
+      assert.equal(res.status, 200);
+      assert.equal((await call('GET', '/auth/me', undefined, customerToken)).status, 401);
+      customerToken = res.json.token;
+      assert.equal((await call('GET', '/auth/me', undefined, customerToken)).status, 200);
+    });
+
+    it('customers can delete their account and leads; the owner cannot', async () => {
+      assert.equal((await call('DELETE', '/auth/me', { password: 'wrong-wrong' }, customerToken)).status, 400);
+      assert.equal((await call('DELETE', '/auth/me', { password: 'password123' }, ownerToken)).status, 400);
+      assert.equal((await call('DELETE', '/auth/me', { password: 'newpassword1' }, customerToken)).status, 200);
+      assert.equal((await call('GET', '/leads', undefined, adminToken)).json.total, 0);
+    });
+  });
+});

@@ -118,7 +118,7 @@ ADMIN_SETUP_KEY=
 
 # Contact details. The WhatsApp number (digits only, with country code) is only
 # handed out to logged-in customers. Instagram is public.
-WHATSAPP_NUMBER=254742250184
+WHATSAPP_NUMBER=254712345678
 INSTAGRAM_HANDLE=ra_hvic
 
 # Reverse proxies in front of the API (1 on Render, Railway, Heroku), 0 if none

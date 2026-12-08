@@ -1,4 +1,4 @@
-# ✨ Mini Spectra 18ml — Digital Perfume Catalog & Fragrance Consultation Platform
+# ✨ Mini Spectra - Digital Perfume Catalog & Fragrance Consultation Platform
 
 A full-stack **MERN + TypeScript (MVC)** web application built for **[@ra_hvic](https://instagram.com)**, an independent reseller of **Mini Spectra.Ke** **18ml Pocket Eau de Parfum** fragrances.
 

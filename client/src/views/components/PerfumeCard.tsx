@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { Perfume } from '../../models/perfume'
-import { FAMILY_LABEL, FAMILY_TINT, codeLabel, notesSummary, stockLabel } from '../../utils/scent'
-import PerfumeBottle from './PerfumeBottle'
+import { FAMILY_LABEL, codeLabel, notesSummary, stockLabel } from '../../utils/scent'
+import PerfumePicture from './PerfumePicture'
 import SaveButton from './SaveButton'
 
 export default function PerfumeCard({ perfume }: { perfume: Perfume }) {
@@ -9,7 +9,7 @@ export default function PerfumeCard({ perfume }: { perfume: Perfume }) {
     <article className="group">
       <div className="relative overflow-hidden">
         <Link to={`/perfume/${perfume.code}`} aria-label={`View ${perfume.spectraName}`} tabIndex={-1}>
-          <PerfumeBottle tint={FAMILY_TINT[perfume.family]} code={perfume.code} />
+          <PerfumePicture perfume={perfume} />
         </Link>
         <span
           className={`absolute left-4 top-4 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[.12em] ${

@@ -3,8 +3,9 @@ import { QUIZ_STEPS, useQuizStore } from '../../controllers/useQuizStore'
 import { useWhatsAppChat } from '../../controllers/useWhatsAppChat'
 import { useContactStore } from '../../controllers/useContactStore'
 import type { QuizAnswers } from '../../models/consultation'
-import { FAMILY_LABEL, FAMILY_TINT, codeLabel, notesSummary } from '../../utils/scent'
+import { FAMILY_LABEL, codeLabel, notesSummary } from '../../utils/scent'
 import Icon from '../components/Icon'
+import PerfumeThumb from '../components/PerfumeThumb'
 import SaveButton from '../components/SaveButton'
 
 interface Step {
@@ -78,12 +79,7 @@ export default function QuizCard() {
           <ul className="mt-6 divide-y divide-ink/10 border-y border-ink/10">
             {picks.map((perfume) => (
               <li key={perfume.code} className="flex items-center gap-4 py-4">
-                <span
-                  className="grid h-14 w-14 shrink-0 place-items-center font-display text-lg"
-                  style={{ backgroundColor: FAMILY_TINT[perfume.family] }}
-                >
-                  {perfume.code}
-                </span>
+                <PerfumeThumb perfume={perfume} size={56} />
                 <div className="min-w-0 flex-1">
                   <Link to={`/perfume/${perfume.code}`} className="font-display text-2xl leading-none hover:text-burgundy">
                     {perfume.spectraName}

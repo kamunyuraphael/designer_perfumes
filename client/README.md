@@ -1,4 +1,4 @@
-# Mini Spectra client
+# SpectraGuide client
 
 React 19 + Vite + TypeScript + Tailwind CSS v4, built from the Figma design (cream and burgundy, Italiana + DM Sans).
 
@@ -35,3 +35,11 @@ npm run lint
 Customers who open `/admin` see a "team only" message, and logged-out visitors are sent to the login page.
 
 Design tokens (colours, fonts) live in `src/index.css` under `@theme`.
+
+## Photos
+
+Staff add photos in **Admin > Catalog > Add/Edit scent > Photos** (up to 4, first = cover, "Make cover" to reorder). Large phone photos are shrunk in the browser before upload. The shop shows the cover on cards, all photos on the scent page, and small crops in the shortlist, quiz results and admin table; scents without photos keep the drawn bottle.
+
+Delivery URLs get `f_auto,q_auto` so each device receives a small, modern image format.
+
+**Photo guidelines:** portrait about 4:5, bottle centred, plain light background, soft daylight, at least 1200 px tall, under 10 MB each (Cloudinary free plan limit). Take the cover shot straight on; use the other three for angle, box and scale.

@@ -8,7 +8,7 @@ let server: Server | undefined;
 const start = async (): Promise<void> => {
   await connectDB();
   server = app.listen(env.port, () => {
-    console.log(`Mini Spectra API running on http://localhost:${env.port} (${env.nodeEnv})`);
+    console.log(`SpectraGuide API running on http://localhost:${env.port} (${env.nodeEnv})`);
   });
 };
 

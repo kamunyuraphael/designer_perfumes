@@ -1,4 +1,4 @@
-# Mini Spectra API
+# SpectraGuide API
 
 Express 5 + MongoDB (Mongoose) + TypeScript. Base path: `/api`. All responses are JSON with `success: boolean`; errors add `message` (and `details` for validation).
 
@@ -41,3 +41,19 @@ Seed modes: `seed` (add missing), `seed:update` (overwrite from dataset), `seed:
 | DELETE | `/users/:id` | owner | Not the owner account |
 
 Enums (`src/constants/perfume.ts`): lines `Gold|White|Standard`; genders `Men|Women|Unisex`; families `Fresh & Citrus|Woody & Spicy|Oriental & Oud|Floral & Sweet`; occasions `Office & Daily|Date Night|Events & Party|Hot Weather`.
+
+## Photos (Cloudinary)
+
+Photos are stored on Cloudinary; MongoDB only keeps `{ publicId, url }` per photo (max 4, the first is the cover).
+
+1. Create a free account at cloudinary.com, then open **Settings > API Keys** and copy the **API environment variable**.
+2. Put it in `.env` (never commit it):
+   ```
+   CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
+   CLOUDINARY_FOLDER=spectraguide/perfumes   # optional
+   ```
+3. Restart the server. Without the keys everything else works; the upload endpoint answers 503 with a clear message.
+
+How it works: `POST /api/uploads/sign` (staff only) returns a short-lived signature, the browser uploads the file straight to Cloudinary, and the admin form saves the resulting URL with the perfume. Only URLs from your own Cloudinary account are accepted. Photos removed from a perfume (or a deleted perfume) are deleted from Cloudinary on a best-effort basis.
+
+**Attaching the photos already in Cloudinary:** `npm run photos:attach` links the uploaded `spectra_guide` photos to their perfumes by number (add `-- --force` to replace existing photos). Edit the `PHOTOS` list in `src/seed/attachPhotos.ts` when you upload more.

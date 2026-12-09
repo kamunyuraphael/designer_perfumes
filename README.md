@@ -1,6 +1,6 @@
-# ✨ Mini Spectra - Digital Perfume Catalog & Fragrance Consultation Platform
+# ✨ SpectraGuide - Digital Perfume Catalog & Fragrance Consultation Platform
 
-A full-stack **MERN + TypeScript (MVC)** web application built for **[@ra_hvic](https://instagram.com)**, an independent reseller of **Mini Spectra.Ke** **18ml Pocket Eau de Parfum** fragrances.
+A full-stack **MERN + TypeScript (MVC)** web application built for **[@ra_hvic](https://instagram.com/ra_hvic)**, an independent reseller of **18ml pocket eau de parfum** fragrances.
 
 Designed purely as a **digital fragrance catalog, marketing showcase, and scent consultation tool** (with **zero in-app payment transactions**), this platform helps fragrance lovers explore affordable 18ml designer-inspired scents, understand fragrance notes, find their signature scent via an interactive consultation guide, and connect directly via **WhatsApp** or **Instagram** for personalized recommendations and inquiries.
 
@@ -8,7 +8,7 @@ Designed purely as a **digital fragrance catalog, marketing showcase, and scent 
 
 ## 🎯 Core Purpose
 
-1. **Interactive 18ml Perfume Catalog**: A clean, mobile-first showcase of Mini Spectra 18ml pocket perfumes featuring scent pyramids (Top, Heart, Base notes), designer inspiration references, wear occasions, and availability status.
+1. **Interactive 18ml Perfume Catalog**: A clean, mobile-first showcase of 18ml pocket perfumes featuring scent pyramids (Top, Heart, Base notes), designer inspiration references, wear occasions, and availability status.
 2. **Guided Fragrance Consultation**: An interactive **Scent Finder Quiz** that recommends the best 18ml Spectra numbers based on a visitor's preferred scent family (Fresh, Sweet/Gourmand, Woody/Oud, Floral), gender preference, and occasion.
 3. **Login-gated WhatsApp & open Instagram**: Anyone can browse the catalog and take the quiz without an account. To continue to a **WhatsApp** chat, visitors log in or sign up first, then get a one-click link that pre-fills their shortlist and quiz result. **Instagram (`@ra_hvic`)** stays a public link. No checkout or online payments.
 
@@ -30,11 +30,13 @@ Built using a clean **MVC (Model–View–Controller)** architecture across both
 * **Runtime & Framework**: Node.js + Express + TypeScript (`tsx`)
 * **Database**: MongoDB + Mongoose ODM
 * **Authentication**: JWT (`jsonwebtoken`) + `bcryptjs` (Reseller catalog management)
-* **Middleware**: Helmet, CORS, rate limiting (login and consultations) & centralized error handling
+* **Middleware**: Helmet, CORS, rate limiting (global, login, sign-up, quiz and chat), request logging (Morgan) & centralized error handling
 
 ---
 
 ## 📂 Project Structure (Monorepo MVC)
+
+> **Admin panel:** log in as the owner or an admin and open `/admin`. On a brand-new database, open `/setup` (or follow the link on the login page) to create the owner account.
 
 ```text
 designer-perfumes/
@@ -68,7 +70,7 @@ designer-perfumes/
 * **Availability Badges**: Clear *Available* or *Restocking Soon* indicators without e-commerce cart clutter.
 
 ### 2. Digital Scent Consultant
-* **Scent Match Quiz**: Visitors answer 3–4 quick questions about their style and occasion to get tailored 18ml Mini Spectra recommendations.
+* **Scent Match Quiz**: Visitors answer 3–4 quick questions about their style and occasion to get tailored 18ml recommendations.
 * **Scent Layering Tips**: Educational guides on combining two 18ml pocket perfumes to create a unique signature aroma.
 
 ### 3. My Scent Shortlist & Direct Inquiry
@@ -77,7 +79,7 @@ designer-perfumes/
 * **Instagram Showcase Integration**: Direct profile links to **`@ra_hvic`** for reels, customer reviews, and new arrival updates.
 
 ### 4. Reseller Admin Panel
-* Add, edit and delete 18ml Mini Spectra numbers, toggle stock status, review popular consultation requests, see who signed up and who started a WhatsApp chat (and about which perfumes), and (owner only) manage admin accounts.
+* Add, edit and delete 18ml numbers, toggle stock status, review popular consultation requests, see who signed up and who started a WhatsApp chat (and about which perfumes), track each lead as new, contacted or closed, and (owner only) manage admin accounts.
 
 ---
 
@@ -118,7 +120,7 @@ ADMIN_SETUP_KEY=
 
 # Contact details. The WhatsApp number (digits only, with country code) is only
 # handed out to logged-in customers. Instagram is public.
-WHATSAPP_NUMBER=254712345678
+WHATSAPP_NUMBER=254742250184
 INSTAGRAM_HANDLE=ra_hvic
 
 # Reverse proxies in front of the API (1 on Render, Railway, Heroku), 0 if none
@@ -133,6 +135,11 @@ npm run seed:fresh    # deletes all perfumes, then re-inserts the dataset
 Start the back-end server:
 ```bash
 npm run dev
+```
+Run the tests (unit tests always run; the API integration tests need a throwaway MongoDB and **wipe it**):
+```bash
+npm test
+TEST_MONGO_URI=mongodb://127.0.0.1:27017/minispectra_test npm test
 ```
 
 ### 3. Front-End Setup (`client/`)
@@ -172,13 +179,14 @@ Open **`http://localhost:5173`** in your browser.
 | `PUT` | `/api/auth/me` | Update own name, email or phone | Logged in |
 | `PUT` | `/api/auth/password` | Change own password (needs the current one) | Logged in |
 | `DELETE` | `/api/auth/me` | Delete own account and its chat history (needs the password). Not available to the owner | Logged in |
-| `POST` | `/api/perfumes` | Add a new 18ml Mini Spectra perfume to the catalog | Admin |
+| `POST` | `/api/perfumes` | Add a new 18ml perfume to the catalog | Admin |
 | `PUT` | `/api/perfumes/:id` | Update perfume details, stock status or featured flag | Admin |
 | `DELETE` | `/api/perfumes/:id` | Remove a perfume from the catalog | Admin |
 | `GET` | `/api/consultations` | Most recent consultation requests | Admin |
 | `GET` | `/api/consultations/popular` | Popular families, occasions, genders and most recommended perfumes | Admin |
 | `GET` | `/api/customers` | Customers who signed up (`?page=&limit=`) | Admin |
-| `GET` | `/api/leads` | Who started a WhatsApp chat, and about which perfumes (`?page=&limit=`) | Admin |
+| `GET` | `/api/leads` | Who started a WhatsApp chat, and about which perfumes (`?page=&limit=&status=new\|contacted\|closed`) | Admin |
+| `PATCH` | `/api/leads/:id` | Mark a lead `new`, `contacted` or `closed` (body: `status`) | Admin |
 | `GET` | `/api/users` | List staff accounts (owner and admins) | Owner |
 | `POST` | `/api/users` | Create an admin account | Owner |
 | `PUT` | `/api/users/:id/password` | Reset an admin's or customer's password | Owner |
@@ -195,58 +203,17 @@ Open **`http://localhost:5173`** in your browser.
 * There is no email service, so a forgotten password is reset by the owner (customers can reach out on Instagram).
 * Changing or resetting a password signs out every older session. Requests send `Authorization: Bearer <token>`.
 
---- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Verify API server and database status | Public |
-| `GET` | `/api/perfumes` | Fetch 18ml catalog. Filters: `gender`, `includeUnisex=true`, `family`, `occasion`, `line`, `inStock`, `featured`, `search` | Public |
-| `GET` | `/api/perfumes/:id` | Full scent profile. `:id` is a Mongo id or a 3 digit Spectra code (e.g. `057`) | Public |
-| `POST` | `/api/perfumes` | Add a new 18ml Mini Spectra perfume to the catalog | Admin |
-| `PUT` | `/api/perfumes/:id` | Update perfume details, stock status or featured flag | Admin |
-| `DELETE` | `/api/perfumes/:id` | Remove a perfume from the catalog | Admin |
-| `POST` | `/api/consultations` | Save scent quiz answers (`family`, `gender`, `occasion`) and return up to 3 matched perfumes | Public |
-| `GET` | `/api/consultations` | Most recent consultation requests | Admin |
-| `GET` | `/api/consultations/popular` | Popular families, occasions, genders and most recommended perfumes | Admin |
-| `GET` | `/api/auth/setup-status` | Tells the client whether the one-time setup screen is needed | Public |
-| `POST` | `/api/auth/setup` | Create the owner account (only works while no account exists) | Public, first run only |
-| `POST` | `/api/auth/login` | Log in, returns a JWT | Public |
-| `GET` | `/api/auth/me` | Current account profile | Admin |
-| `PUT` | `/api/auth/me` | Update own name or email | Admin |
-| `PUT` | `/api/auth/password` | Change own password (needs the current one) | Admin |
-| `GET` | `/api/users` | List accounts | Owner |
-| `POST` | `/api/users` | Create an admin account | Owner |
-| `PUT` | `/api/users/:id/password` | Reset an admin's password | Owner |
-| `DELETE` | `/api/users/:id` | Remove an admin account | Owner |
+---
 
-### Accounts & access
-
-* **Visitors need no account.** Browsing the catalog, filters, perfume details and the scent quiz are open to everyone. Login is only for managing the system.
-* **Owner**: the first account, created through the setup screen or the seed. Manages the catalog and the admin accounts. There is only one owner, and it cannot be deleted.
-* **Admin**: created by the owner. Manages the catalog and views consultation insights, but cannot manage accounts.
-* There is no public sign-up. The first-run setup closes as soon as one account exists. Set `ADMIN_SETUP_KEY` in production so nobody can claim the owner account before you do.
-* Changing or resetting a password signs out every older session. Admin requests send `Authorization: Bearer <token>`.
-
---- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Verify API server and database status | Public |
-| `GET` | `/api/perfumes` | Fetch 18ml catalog. Filters: `gender`, `includeUnisex=true`, `family`, `occasion`, `line`, `inStock`, `featured`, `search` | Public |
-| `GET` | `/api/perfumes/:id` | Full scent profile. `:id` is a Mongo id or a 3 digit Spectra code (e.g. `057`) | Public |
-| `POST` | `/api/perfumes` | Add a new 18ml Mini Spectra perfume to the catalog | Admin |
-| `PUT` | `/api/perfumes/:id` | Update perfume details or availability status | Admin |
-| `POST` | `/api/consultations` | Save scent quiz answers (`family`, `gender`, `occasion`) and return up to 3 matched perfumes | Public |
-| `GET` | `/api/consultations` | Most recent consultation requests | Admin |
-| `GET` | `/api/consultations/popular` | Popular families, occasions, genders and most recommended perfumes | Admin |
-| `POST` | `/api/auth/login` | Admin login, returns a JWT | Public |
-| `GET` | `/api/auth/me` | Current admin profile | Admin |
-
-Admin requests send `Authorization: Bearer <token>`. There is no public sign-up: the admin is created by the seed script.
-
---- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Verify API server status | Public |
-| `GET` | `/api/perfumes` | Fetch 18ml catalog (supports `?gender=`, `?family=`, `?occasion=`, `?search=`) | Public |
-| `GET` | `/api/perfumes/:id` | Get full scent profile & notes for a specific 18ml perfume | Public |
-| `POST` | `/api/perfumes` | Add a new 18ml Mini Spectra perfume to the catalog | Admin |
-| `PUT` | `/api/perfumes/:id` | Update perfume details or availability status | Admin |
-| `POST` | `/api/consultations` | Save scent quiz responses & return matched recommendations | Public |
+## 📱 Connect & Consult
+* **WhatsApp**: [Chat on WhatsApp (+254 742 250 184)](https://wa.me/254742250184)
+* **Instagram**: [@ra_hvic](https://instagram.com/ra_hvic)
 
 ---
 
 ## 📄 Disclaimer
-*This web application serves strictly as an informational fragrance catalog and scent consultation platform for **Mini Spectra (18ml)** perfumes curated by **@ra_hvic**. No financial transactions are processed on this site. Designer fragrance names are referenced solely to describe scent profiles.*
+*This web application serves strictly as an informational fragrance catalog and scent consultation platform for **18ml pocket** perfumes curated by **@ra_hvic**. No financial transactions are processed on this site. Designer fragrance names are referenced solely to describe scent profiles.*
+
+## Photos
+
+Perfume photos use Cloudinary: set `CLOUDINARY_URL` in `server/.env` (see `server/README.md`), then add photos from the admin catalog form. Details and photo guidelines are in `client/README.md`.

@@ -25,7 +25,7 @@ export default function Footer() {
               WhatsApp
             </button>
           )}
-          <span className="text-faint">© {new Date().getFullYear()} Mini Spectra</span>
+          <span className="text-faint">© {new Date().getFullYear()} SpectraGuide</span>
         </div>
       </div>
       <p className="pb-10 text-xs leading-5 text-faint">

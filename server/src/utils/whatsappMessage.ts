@@ -12,7 +12,7 @@ interface MessageInput {
 }
 
 export const buildWhatsAppMessage = ({ name, perfumes, answers, note }: MessageInput): string => {
-  const lines = [`Hello, I'm ${name}. I found you through the Mini Spectra catalog.`];
+  const lines = [`Hello, I'm ${name}. I found you through the SpectraGuide catalog.`];
 
   if (perfumes.length > 0) {
     lines.push('', "I'm interested in:");

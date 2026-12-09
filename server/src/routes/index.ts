@@ -7,6 +7,7 @@ import contactRoutes from './contactRoutes';
 import customerRoutes from './customerRoutes';
 import leadRoutes from './leadRoutes';
 import perfumeRoutes from './perfumeRoutes';
+import uploadRoutes from './uploadRoutes';
 import userRoutes from './userRoutes';
 
 const router = Router();
@@ -19,11 +20,12 @@ router.use('/contact', contactRoutes);
 router.use('/chat', chatRoutes);
 router.use('/leads', leadRoutes);
 router.use('/customers', customerRoutes);
+router.use('/uploads', uploadRoutes);
 
 router.get('/health', (_req, res) => {
   res.json({
     success: true,
-    service: 'mini-spectra-api',
+    service: 'spectraguide-api',
     database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
     uptimeSeconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),

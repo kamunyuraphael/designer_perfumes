@@ -6,6 +6,7 @@ import { perfumeAdminApi } from '../../../models/admin'
 import type { Perfume } from '../../../models/perfume'
 import { getErrorMessage } from '../../../services/api'
 import { FAMILY_LABEL } from '../../../utils/scent'
+import PerfumeThumb from '../../components/PerfumeThumb'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { DataState, PageHeader, td, th } from '../components/Parts'
 import PerfumeForm from './PerfumeForm'
@@ -95,8 +96,14 @@ export default function CatalogAdminPage() {
                 <tr key={p.code} className="border-b border-ink/10 hover:bg-white/50">
                   <td className={`${td} font-display text-xl`}>{p.code}</td>
                   <td className={td}>
-                    <Link to={`/perfume/${p.code}`} className="font-semibold hover:text-burgundy">{p.spectraName}</Link>
-                    <p className="text-xs text-muted">{p.inspiredBy}</p>
+                    <div className="flex items-center gap-3">
+                      <PerfumeThumb perfume={p} size={48} />
+                      <div>
+                        <Link to={`/perfume/${p.code}`} className="font-semibold hover:text-burgundy">{p.spectraName}</Link>
+                        <p className="text-xs text-muted">{p.inspiredBy}</p>
+                        {(p.images?.length ?? 0) === 0 && <p className="mt-0.5 text-[10px] uppercase tracking-[.12em] text-gold">No photo yet</p>}
+                      </div>
+                    </div>
                   </td>
                   <td className={`${td} text-xs text-muted`}>
                     {p.line} · {p.gender}

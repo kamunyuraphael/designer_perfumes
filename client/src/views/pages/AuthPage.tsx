@@ -51,7 +51,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     <section className="mx-auto grid max-w-[1440px] gap-10 px-5 py-12 md:px-10 lg:grid-cols-2 lg:px-16 lg:py-20">
       <div className="flex flex-col justify-center lg:pr-12">
         <p className="eyebrow">
-          <Icon name="sparkle" className="h-4 w-4" /> {isLogin ? 'Welcome back' : 'Join Mini Spectra'}
+          <Icon name="sparkle" className="h-4 w-4" /> {isLogin ? 'Welcome back' : 'Join SpectraGuide'}
         </p>
         <h1 className="mt-6 font-display text-6xl leading-[.9] tracking-[-.045em] md:text-8xl">
           {isLogin ? (

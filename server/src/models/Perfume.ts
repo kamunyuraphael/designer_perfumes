@@ -1,4 +1,5 @@
 import { Schema, model, type HydratedDocument } from 'mongoose';
+import { MAX_IMAGES } from '../utils/cloudinary';
 import {
   FAMILIES,
   GENDERS,
@@ -11,6 +12,11 @@ import {
   type ScentFamily,
 } from '../constants/perfume';
 
+export interface IPerfumeImage {
+  publicId: string;
+  url: string;
+}
+
 export interface IPerfume {
   code: string;
   spectraName: string;
@@ -21,6 +27,8 @@ export interface IPerfume {
   occasion: Occasion[];
   notes: PerfumeNotes;
   description: string;
+  // Photos hosted on Cloudinary. The first one is the cover. Empty means the shop shows the drawn bottle.
+  images: IPerfumeImage[];
   inStock: boolean;
   featured: boolean;
   createdAt: Date;
@@ -34,6 +42,20 @@ const notesSchema = new Schema<PerfumeNotes>(
     top: { type: [String], default: [] },
     heart: { type: [String], default: [] },
     base: { type: [String], default: [] },
+  },
+  { _id: false },
+);
+
+const imageSchema = new Schema<IPerfumeImage>(
+  {
+    publicId: { type: String, required: true, trim: true, maxlength: 200 },
+    url: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 500,
+      match: [/^https:\/\/res\.cloudinary\.com\//, 'Photos must be hosted on Cloudinary'],
+    },
   },
   { _id: false },
 );
@@ -61,6 +83,14 @@ const perfumeSchema = new Schema<IPerfume>(
     },
     notes: { type: notesSchema, default: () => ({}) },
     description: { type: String, required: true, trim: true, maxlength: 400 },
+    images: {
+      type: [imageSchema],
+      default: [],
+      validate: {
+        validator: (value: unknown[]) => value.length <= MAX_IMAGES,
+        message: `A perfume can have at most ${MAX_IMAGES} photos`,
+      },
+    },
     inStock: { type: Boolean, default: true },
     featured: { type: Boolean, default: false },
   },

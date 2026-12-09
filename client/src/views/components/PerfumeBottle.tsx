@@ -7,7 +7,7 @@ interface Props {
 // The CSS bottle from the design, used as the product picture until real photos exist
 export default function PerfumeBottle({ tint, code, className = '' }: Props) {
   return (
-    <div className={`bottle-scene ${className}`} style={{ backgroundColor: tint }} role="img" aria-label={`Mini Spectra bottle number ${code}`}>
+    <div className={`bottle-scene ${className}`} style={{ backgroundColor: tint }} role="img" aria-label={`SpectraGuide bottle number ${code}`}>
       <div className="bottle-shadow" />
       <div className="bottle">
         <div className="bottle-cap" />

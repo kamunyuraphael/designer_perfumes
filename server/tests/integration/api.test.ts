@@ -23,6 +23,8 @@ suite('API (needs MongoDB)', () => {
   let customerToken = '';
   let leadId = '';
   let consultationId = '';
+  const realFetch = globalThis.fetch;
+  const destroyed: string[] = [];
 
   const call = async (method: string, path: string, body?: unknown, token?: string) => {
     const res = await fetch(base + path, {
@@ -35,6 +37,14 @@ suite('API (needs MongoDB)', () => {
   };
 
   before(async () => {
+    // Never talk to the real Cloudinary from tests: record delete requests and answer "ok"
+    globalThis.fetch = (async (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+      if (String(input).startsWith('https://api.cloudinary.com/')) {
+        destroyed.push(new URLSearchParams(String(init?.body)).get('public_id') ?? '');
+        return new Response(JSON.stringify({ result: 'ok' }), { status: 200 });
+      }
+      return realFetch(input, init);
+    }) as typeof fetch;
     await connectDB();
     await mongoose.connection.dropDatabase();
     await Perfume.syncIndexes();
@@ -45,6 +55,7 @@ suite('API (needs MongoDB)', () => {
   });
 
   after(async () => {
+    globalThis.fetch = realFetch;
     await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
     await mongoose.disconnect();
   });
@@ -135,6 +146,52 @@ suite('API (needs MongoDB)', () => {
 
       assert.equal((await call('DELETE', '/perfumes/900', undefined, adminToken)).status, 200);
       assert.equal((await call('GET', '/perfumes/900')).status, 404);
+    });
+  });
+
+  describe('photos', () => {
+    const photo = (id: string, cloud = 'testcloud') => ({ publicId: `spectraguide/perfumes/${id}`, url: `https://res.cloudinary.com/${cloud}/image/upload/v1/spectraguide/perfumes/${id}.jpg` });
+    const body = {
+      code: '910', spectraName: 'Photo Test', line: 'Standard', inspiredBy: 'Brand - X', gender: 'Unisex',
+      family: 'Fresh & Citrus', occasion: ['Hot Weather'], description: 'Photo test.',
+    };
+
+    it('only admins can ask for an upload signature, and it is signed for our folder', async () => {
+      assert.equal((await call('POST', '/uploads/sign')).status, 401);
+      assert.equal((await call('POST', '/uploads/sign', {}, customerToken)).status, 403);
+      const res = await call('POST', '/uploads/sign', {}, adminToken);
+      assert.equal(res.status, 200);
+      assert.equal(res.json.cloudName, 'testcloud');
+      assert.equal(res.json.folder, 'spectraguide/perfumes');
+      assert.match(res.json.signature, /^[0-9a-f]{40}$/);
+      assert.equal(JSON.stringify(res.json).includes('abcd'), false); // the API secret is never returned
+    });
+
+    it('saves photos, rejects other sites and too many photos', async () => {
+      assert.equal((await call('POST', '/perfumes', { ...body, images: [photo('a', 'other-cloud')] }, adminToken)).status, 400);
+      assert.equal((await call('POST', '/perfumes', { ...body, images: [{ publicId: 'x', url: 'https://example.com/a.jpg' }] }, adminToken)).status, 400);
+      assert.equal((await call('POST', '/perfumes', { ...body, images: 'nope' }, adminToken)).status, 400);
+      assert.equal((await call('POST', '/perfumes', { ...body, images: ['a', 'b', 'c', 'd', 'e'].map((i) => photo(i)) }, adminToken)).status, 400);
+      const ok = await call('POST', '/perfumes', { ...body, images: [photo('a'), photo('b')] }, adminToken);
+      assert.equal(ok.status, 201);
+      assert.equal(ok.json.data.images.length, 2);
+      assert.equal((await call('GET', '/perfumes/910')).json.data.images[0].publicId, 'spectraguide/perfumes/a');
+    });
+
+    it('deletes removed photos from Cloudinary, and all of them when the scent is deleted', async () => {
+      destroyed.length = 0;
+      const upd = await call('PUT', '/perfumes/910', { images: [photo('b'), photo('c')] }, adminToken);
+      assert.equal(upd.status, 200);
+      await new Promise((r) => setTimeout(r, 200));
+      assert.deepEqual(destroyed, ['spectraguide/perfumes/a']);
+      // Editing other fields leaves the photos alone
+      destroyed.length = 0;
+      await call('PUT', '/perfumes/910', { inStock: false }, adminToken);
+      assert.equal((await call('GET', '/perfumes/910')).json.data.images.length, 2);
+      assert.deepEqual(destroyed, []);
+      await call('DELETE', '/perfumes/910', undefined, adminToken);
+      await new Promise((r) => setTimeout(r, 200));
+      assert.deepEqual(destroyed.sort(), ['spectraguide/perfumes/b', 'spectraguide/perfumes/c']);
     });
   });
 

@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { perfumeAdminApi } from '../../../models/admin'
-import { FAMILIES, GENDERS, LINES, OCCASIONS, type Occasion, type Perfume } from '../../../models/perfume'
+import { FAMILIES, GENDERS, LINES, MAX_IMAGES, OCCASIONS, type Occasion, type Perfume, type PerfumeImage } from '../../../models/perfume'
 import { getErrorMessage } from '../../../services/api'
+import { checkPhoto, photoErrorMessage, uploadPhoto } from '../../../services/photoUpload'
+import { imageUrl } from '../../../utils/image'
 import { splitList } from '../../../utils/format'
 import Modal from '../components/Modal'
 
@@ -27,11 +29,46 @@ export default function PerfumeForm({ perfume, onSaved, onClose }: Props) {
     heart: join(perfume?.notes.heart ?? []),
     base: join(perfume?.notes.base ?? []),
     description: perfume?.description ?? '',
+    images: perfume?.images ?? ([] as PerfumeImage[]),
     inStock: perfume?.inStock ?? true,
     featured: perfume?.featured ?? false,
   })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Photos still on their way to Cloudinary: shown with a progress bar until they finish
+  const [uploading, setUploading] = useState<{ id: number; name: string; percent: number }[]>([])
+  const nextId = useRef(0)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  const addPhotos = async (files: FileList | null) => {
+    if (!files) return
+    setError(null)
+    const room = MAX_IMAGES - form.images.length - uploading.length
+    const chosen = Array.from(files).slice(0, Math.max(room, 0))
+    if (files.length > chosen.length) setError(`A scent can have up to ${MAX_IMAGES} photos.`)
+    await Promise.all(
+      chosen.map(async (file) => {
+        const problem = checkPhoto(file)
+        if (problem) return setError(problem)
+        const id = nextId.current++
+        setUploading((u) => [...u, { id, name: file.name, percent: 0 }])
+        try {
+          const image = await uploadPhoto(file, (percent) =>
+            setUploading((u) => u.map((x) => (x.id === id ? { ...x, percent } : x))),
+          )
+          setForm((f) => ({ ...f, images: [...f.images, image] }))
+        } catch (err) {
+          setError(photoErrorMessage(err, file.name))
+        } finally {
+          setUploading((u) => u.filter((x) => x.id !== id))
+        }
+      }),
+    )
+    if (fileInput.current) fileInput.current.value = ''
+  }
+  const removePhoto = (publicId: string) => setForm((f) => ({ ...f, images: f.images.filter((i) => i.publicId !== publicId) }))
+  const makeCover = (publicId: string) =>
+    setForm((f) => ({ ...f, images: [...f.images.filter((i) => i.publicId === publicId), ...f.images.filter((i) => i.publicId !== publicId)] }))
 
   const text = (key: 'code' | 'spectraName' | 'inspiredBy' | 'top' | 'heart' | 'base') => ({
     value: form[key],
@@ -43,6 +80,10 @@ export default function PerfumeForm({ perfume, onSaved, onClose }: Props) {
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setError(null)
+    if (uploading.length > 0) {
+      setError('Wait for the photos to finish uploading.')
+      return
+    }
     if (form.occasion.length === 0) {
       setError('Pick at least one occasion.')
       return
@@ -57,6 +98,7 @@ export default function PerfumeForm({ perfume, onSaved, onClose }: Props) {
       occasion: form.occasion,
       notes: { top: splitList(form.top), heart: splitList(form.heart), base: splitList(form.base) },
       description: form.description.trim(),
+      images: form.images,
       inStock: form.inStock,
       featured: form.featured,
     }
@@ -144,7 +186,42 @@ export default function PerfumeForm({ perfume, onSaved, onClose }: Props) {
           <p className="mt-1 text-right text-xs text-muted">{form.description.length}/400</p>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-8 text-sm">
+        <fieldset className="mt-6">
+          <legend className="eyebrow">Photos</legend>
+          <p className="mt-2 text-xs text-muted">
+            Up to {MAX_IMAGES}. The first one is the cover shown in the shop. Any shape works: photos are cropped to portrait (4:5) around the bottle automatically.
+          </p>
+          <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {form.images.map((image, i) => (
+              <li key={image.publicId} className="relative">
+                <img src={imageUrl(image.url, { w: 240, portrait: true })} alt={`Photo ${i + 1}`} className="aspect-[4/5] w-full object-cover" />
+                {i === 0 && <span className="absolute left-2 top-2 bg-ink px-2 py-0.5 text-[10px] uppercase tracking-[.12em] text-white">Cover</span>}
+                <div className="mt-1 flex justify-between text-xs">
+                  {i === 0 ? <span /> : <button type="button" onClick={() => makeCover(image.publicId)} className="text-burgundy hover:underline">Make cover</button>}
+                  <button type="button" onClick={() => removePhoto(image.publicId)} className="text-muted hover:text-burgundy">Remove</button>
+                </div>
+              </li>
+            ))}
+            {uploading.map((u) => (
+              <li key={u.id} className="grid aspect-[4/5] place-items-center bg-sand px-3 text-center text-xs text-muted">
+                <span>
+                  Uploading {u.percent}%
+                  <span className="mt-2 block h-1 w-full bg-ink/10"><span className="block h-full bg-burgundy transition-all" style={{ width: `${u.percent}%` }} /></span>
+                </span>
+              </li>
+            ))}
+            {form.images.length + uploading.length < MAX_IMAGES && (
+              <li>
+                <button type="button" onClick={() => fileInput.current?.click()} className="grid aspect-[4/5] w-full place-items-center border border-dashed border-ink/25 text-sm text-muted transition hover:border-burgundy hover:text-burgundy">
+                  + Add photos
+                </button>
+              </li>
+            )}
+          </ul>
+          <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => void addPhotos(e.target.files)} />
+        </fieldset>
+
+        <div className="mt-6 flex flex-wrap gap-8 text-sm">
           <label className="flex items-center gap-3">
             <input type="checkbox" checked={form.inStock} onChange={(e) => setForm((f) => ({ ...f, inStock: e.target.checked }))} className="h-4 w-4 accent-burgundy" />
             In stock
@@ -161,7 +238,7 @@ export default function PerfumeForm({ perfume, onSaved, onClose }: Props) {
           </p>
         )}
         <div className="mt-7 flex gap-3">
-          <button type="submit" disabled={busy} className="primary-button">
+          <button type="submit" disabled={busy || uploading.length > 0} className="primary-button">
             {busy ? 'Saving…' : editing ? 'Save changes' : 'Add scent'}
           </button>
           <button type="button" onClick={onClose} className="secondary-button">Cancel</button>

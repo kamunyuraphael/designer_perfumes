@@ -3,6 +3,7 @@ import { isValidObjectId, type QueryFilter } from 'mongoose';
 import { FAMILIES, GENDERS, OCCASIONS, PERFUME_LINES } from '../constants/perfume';
 import { Perfume, type IPerfume } from '../models/Perfume';
 import { ApiError } from '../utils/ApiError';
+import { destroyImage, isOwnImageUrl } from '../utils/cloudinary';
 import { escapeRegex, parseBool, pickEnum } from '../utils/validators';
 
 // Fields an admin may set. Anything else in the body is ignored.
@@ -16,12 +17,30 @@ const WRITABLE_FIELDS = [
   'occasion',
   'notes',
   'description',
+  'images',
   'inStock',
   'featured',
 ] as const;
 
 const pickWritable = (body: Record<string, unknown>): Record<string, unknown> =>
   Object.fromEntries(WRITABLE_FIELDS.filter((key) => key in body).map((key) => [key, body[key]]));
+
+// Photos must be a list of { publicId, url } that point at our own Cloudinary account
+const checkImages = (changes: Record<string, unknown>): void => {
+  if (!('images' in changes)) return;
+  const images = changes.images;
+  const valid =
+    Array.isArray(images) &&
+    images.every(
+      (img) =>
+        typeof img === 'object' &&
+        img !== null &&
+        typeof (img as { publicId?: unknown }).publicId === 'string' &&
+        typeof (img as { url?: unknown }).url === 'string' &&
+        isOwnImageUrl((img as { url: string }).url),
+    );
+  if (!valid) throw new ApiError(400, 'Photos must come from the admin photo uploader');
+};
 
 // :id may be a Mongo ObjectId or a 3 digit Spectra code (e.g. /api/perfumes/057)
 const findByIdOrCode = async (idOrCode: string) => {
@@ -84,7 +103,9 @@ export const getPerfume: RequestHandler = async (req, res) => {
 };
 
 export const createPerfume: RequestHandler = async (req, res) => {
-  const perfume = await Perfume.create(pickWritable(req.body ?? {}));
+  const changes = pickWritable(req.body ?? {});
+  checkImages(changes);
+  const perfume = await Perfume.create(changes);
   res.status(201).json({ success: true, data: perfume });
 };
 
@@ -92,7 +113,9 @@ export const deletePerfume: RequestHandler = async (req, res) => {
   const perfume = await findByIdOrCode(String(req.params.id));
   if (!perfume) throw new ApiError(404, 'Perfume not found');
 
+  const photoIds = perfume.images.map((img) => img.publicId);
   await perfume.deleteOne();
+  photoIds.forEach((id) => void destroyImage(id));
   res.json({ success: true, message: `Removed ${perfume.spectraName} (${perfume.code})` });
 };
 
@@ -101,6 +124,8 @@ export const updatePerfume: RequestHandler = async (req, res) => {
   if (!perfume) throw new ApiError(404, 'Perfume not found');
 
   const changes = pickWritable(req.body ?? {});
+  checkImages(changes);
+  const photosBefore = perfume.images.map((img) => img.publicId);
   // Merge note tiers: sending only { notes: { top: [...] } } must not wipe heart and base
   if (changes.notes && typeof changes.notes === 'object' && !Array.isArray(changes.notes)) {
     const { top, heart, base } = perfume.notes;
@@ -108,5 +133,8 @@ export const updatePerfume: RequestHandler = async (req, res) => {
   }
   perfume.set(changes);
   await perfume.save();
+  // Photos that were taken off this perfume are deleted from Cloudinary too, so storage does not fill up
+  const photosAfter = new Set(perfume.images.map((img) => img.publicId));
+  photosBefore.filter((id) => !photosAfter.has(id)).forEach((id) => void destroyImage(id));
   res.json({ success: true, data: perfume });
 };

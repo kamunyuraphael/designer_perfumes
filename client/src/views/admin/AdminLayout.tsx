@@ -35,7 +35,7 @@ export default function AdminLayout() {
               <Icon name="sparkle" className="h-4 w-4" />
             </span>
             <span className="font-display text-xl">
-              Mini Spectra<span className="text-gold">.</span> <span className="ml-1 text-xs uppercase tracking-[.2em] text-faint">Admin</span>
+              SpectraGuide<span className="text-gold">.</span> <span className="ml-1 text-xs uppercase tracking-[.2em] text-faint">Admin</span>
             </span>
           </Link>
           <div className="flex items-center gap-4 text-sm">

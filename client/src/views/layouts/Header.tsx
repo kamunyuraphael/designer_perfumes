@@ -31,7 +31,7 @@ export default function Header() {
     <>
       <header className="sticky top-0 z-50 border-b border-ink/10 bg-cream/95 backdrop-blur-md">
         <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-5 md:px-10 lg:px-16">
-          <Link to="/" className="flex items-center gap-3" aria-label="Mini Spectra home" onClick={closeMenu}>
+          <Link to="/" className="flex items-center gap-3" aria-label="SpectraGuide home" onClick={closeMenu}>
             <span className="grid h-9 w-9 place-items-center rounded-full bg-burgundy text-cream">
               <Icon name="sparkle" className="h-4 w-4" />
             </span>

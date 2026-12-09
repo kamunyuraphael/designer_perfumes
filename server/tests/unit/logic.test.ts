@@ -8,6 +8,9 @@ import { buildWhatsAppMessage } from '../../src/utils/whatsappMessage';
 import { safeEqual } from '../../src/utils/safeEqual';
 import { escapeRegex, parseBool, parsePagination, pickEnum, requirePassword } from '../../src/utils/validators';
 import { ApiError } from '../../src/utils/ApiError';
+import { env } from '../../src/config/env';
+import { Perfume } from '../../src/models/Perfume';
+import { MAX_IMAGES, isCloudinaryConfigured, isOwnImageUrl, signParams } from '../../src/utils/cloudinary';
 
 const perfume = (over = {}) => ({
   family: 'Woody & Spicy' as const, gender: 'Men' as const, occasion: ['Date Night' as const],
@@ -91,5 +94,44 @@ describe('validators', () => {
     assert.deepEqual(parsePagination({ page: '3', limit: '10' }), { limit: 10, page: 3, skip: 20 });
     assert.equal(parsePagination({ limit: '9999' }).limit, 100);
     assert.equal(parsePagination({ page: '-4' }).page, 1);
+  });
+});
+
+describe('cloudinary', () => {
+  it('signs parameters exactly like the Cloudinary documentation example', () => {
+    // Example from https://cloudinary.com/documentation/authentication_signatures (secret "abcd")
+    const signature = signParams(
+      { timestamp: 1315060510, public_id: 'sample_image', eager: 'w_400,h_300,c_pad|w_260,h_200,c_crop' },
+      'abcd',
+    );
+    assert.equal(signature, 'bfd09f95f331f558cbd1320e67aa8d488770583e');
+  });
+
+  it('reads the account from CLOUDINARY_URL', () => {
+    assert.deepEqual(
+      { cloudName: env.cloudinary.cloudName, apiKey: env.cloudinary.apiKey, apiSecret: env.cloudinary.apiSecret },
+      { cloudName: 'testcloud', apiKey: '123456', apiSecret: 'abcd' },
+    );
+    assert.equal(isCloudinaryConfigured(), true);
+  });
+
+  it('only accepts photo URLs from our own account', () => {
+    assert.equal(isOwnImageUrl('https://res.cloudinary.com/testcloud/image/upload/v1/a.jpg'), true);
+    assert.equal(isOwnImageUrl('https://res.cloudinary.com/someone-else/image/upload/v1/a.jpg'), false);
+    assert.equal(isOwnImageUrl('https://evil.example/res.cloudinary.com/testcloud/a.jpg'), false);
+    assert.equal(isOwnImageUrl('http://res.cloudinary.com/testcloud/a.jpg'), false);
+  });
+
+  it('validates photos on the perfume model', () => {
+    const base = {
+      code: '999', spectraName: 'T', line: 'Standard', inspiredBy: 'X', gender: 'Unisex', family: 'Fresh & Citrus',
+      occasion: ['Date Night'], description: 'd',
+    };
+    const photo = (n: number) => ({ publicId: `p${n}`, url: `https://res.cloudinary.com/testcloud/image/upload/v1/p${n}.jpg` });
+    assert.equal(new Perfume({ ...base }).validateSync(), undefined);
+    assert.equal(new Perfume({ ...base, images: [photo(1), photo(2)] }).validateSync(), undefined);
+    assert.ok(new Perfume({ ...base, images: Array.from({ length: MAX_IMAGES + 1 }, (_, i) => photo(i)) }).validateSync());
+    assert.ok(new Perfume({ ...base, images: [{ publicId: 'x', url: 'https://example.com/a.jpg' }] }).validateSync());
+    assert.deepEqual(new Perfume({ ...base }).images.length, 0);
   });
 });

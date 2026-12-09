@@ -22,7 +22,7 @@ export default function RequireStaff({ children }: { children: React.ReactNode }
   if (user.role === 'customer') {
     return (
       <div className="px-5 py-32 text-center">
-        <p className="font-display text-4xl">This area is for the Mini Spectra team.</p>
+        <p className="font-display text-4xl">This area is for the SpectraGuide team.</p>
         <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-muted">Your account does not have admin access.</p>
         <Link to="/" className="primary-button mt-8">
           Back to the shop

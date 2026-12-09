@@ -10,11 +10,12 @@
     "seed": "tsx src/seed/seed.ts",
     "seed:update": "tsx src/seed/seed.ts --update",
     "seed:fresh": "tsx src/seed/seed.ts --fresh",
+    "photos:attach": "tsx src/seed/attachPhotos.ts",
     "test": "node --import tsx --test \"tests/**/*.test.ts\""
   },
   "author": "",
   "license": "ISC",
-  "description": "Mini Spectra catalog API (Express + MongoDB + TypeScript)",
+  "description": "SpectraGuide catalog API (Express + MongoDB + TypeScript)",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",

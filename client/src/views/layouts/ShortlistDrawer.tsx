@@ -6,8 +6,9 @@ import { useContactStore } from '../../controllers/useContactStore'
 import { useQuizStore } from '../../controllers/useQuizStore'
 import { MAX_SHORTLIST, useShortlistStore } from '../../controllers/useShortlistStore'
 import { useWhatsAppChat } from '../../controllers/useWhatsAppChat'
-import { FAMILY_TINT, codeLabel } from '../../utils/scent'
+import { codeLabel } from '../../utils/scent'
 import Icon from '../components/Icon'
+import PerfumeThumb from '../components/PerfumeThumb'
 
 export default function ShortlistDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const codes = useShortlistStore((s) => s.codes)
@@ -85,12 +86,7 @@ export default function ShortlistDrawer({ open, onClose }: { open: boolean; onCl
             <ul className="divide-y divide-ink/10">
               {saved.map((perfume) => (
                 <li key={perfume.code} className="flex items-center gap-4 py-4">
-                  <span
-                    className="grid h-16 w-16 shrink-0 place-items-center font-display text-lg"
-                    style={{ backgroundColor: FAMILY_TINT[perfume.family] }}
-                  >
-                    {perfume.code}
-                  </span>
+                  <PerfumeThumb perfume={perfume} />
                   <div className="min-w-0 flex-1">
                     <Link to={`/perfume/${perfume.code}`} onClick={onClose} className="font-display text-2xl hover:text-burgundy">
                       {perfume.spectraName}

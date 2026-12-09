@@ -1,5 +1,5 @@
 import { api } from '../services/api'
-import type { Gender, Occasion, Perfume, PerfumeLine, PerfumeNotes, ScentFamily } from './perfume'
+import type { Gender, Occasion, Perfume, PerfumeImage, PerfumeLine, PerfumeNotes, ScentFamily } from './perfume'
 import type { User } from './user'
 
 export interface Paged<T> {
@@ -20,6 +20,7 @@ export interface PerfumeInput {
   occasion: Occasion[]
   notes: PerfumeNotes
   description: string
+  images: PerfumeImage[]
   inStock: boolean
   featured: boolean
 }
@@ -119,5 +120,23 @@ export const insightsApi = {
   async popular(): Promise<Popular> {
     const { data } = await api.get<{ data: Popular }>('/consultations/popular')
     return data.data
+  },
+}
+
+// ---- Photo uploads ---------------------------------------------------------
+export interface UploadSignature {
+  cloudName: string
+  apiKey: string
+  folder: string
+  allowedFormats: string
+  timestamp: number
+  signature: string
+}
+
+export const uploadsApi = {
+  // A short-lived signature that lets the browser upload one photo straight to Cloudinary
+  async sign(): Promise<UploadSignature> {
+    const { data } = await api.post<UploadSignature>('/uploads/sign')
+    return data
   },
 }

@@ -5,9 +5,10 @@ import { useContactStore } from '../../controllers/useContactStore'
 import { useShortlistStore } from '../../controllers/useShortlistStore'
 import { useWhatsAppChat } from '../../controllers/useWhatsAppChat'
 import { perfumeApi, type Perfume } from '../../models/perfume'
-import { FAMILY_LABEL, FAMILY_TINT, codeLabel, stockLabel } from '../../utils/scent'
+import { imageUrl } from '../../utils/image'
+import { FAMILY_LABEL, codeLabel, stockLabel } from '../../utils/scent'
 import Icon from '../components/Icon'
-import PerfumeBottle from '../components/PerfumeBottle'
+import PerfumePicture from '../components/PerfumePicture'
 import PerfumeCard from '../components/PerfumeCard'
 import NotFoundPage from './NotFoundPage'
 
@@ -26,6 +27,7 @@ export default function PerfumePage() {
   const saved = useShortlistStore((s) => s.codes.includes(code))
   const toggle = useShortlistStore((s) => s.toggle)
   const { start, busy } = useWhatsAppChat()
+  const [photoIndex, setPhotoIndex] = useState(0)
 
   // Used when the catalog could not load, so a shared link still opens the right perfume
   const [fetched, setFetched] = useState<{ code: string; perfume: Perfume | null } | null>(null)
@@ -61,6 +63,10 @@ export default function PerfumePage() {
     return <NotFoundPage title="We can't find that scent." body="It may have been retired from the collection." />
   }
 
+  const photos = perfume.images ?? []
+  // Moving to another scent keeps the old index, so fall back to the cover when it does not exist there
+  const shownIndex = photoIndex < photos.length ? photoIndex : 0
+
   const similar = all
     .filter((p) => p.code !== perfume.code && p.family === perfume.family)
     .sort((a, b) => Number(b.inStock) - Number(a.inStock))
@@ -74,8 +80,25 @@ export default function PerfumePage() {
             <Icon name="arrowLeft" className="h-4 w-4" /> All scents
           </Link>
           <div className="group">
-            <PerfumeBottle tint={FAMILY_TINT[perfume.family]} code={perfume.code} className="h-[440px] md:h-[600px]" />
+            <PerfumePicture perfume={perfume} index={shownIndex} className="h-[440px] md:h-[600px]" priority />
           </div>
+          {photos.length > 1 && (
+            <ul className="mt-3 grid grid-cols-4 gap-3" aria-label="Photos">
+              {photos.map((photo, i) => (
+                <li key={photo.publicId}>
+                  <button
+                    type="button"
+                    onClick={() => setPhotoIndex(i)}
+                    aria-label={`Show photo ${i + 1}`}
+                    aria-current={i === shownIndex}
+                    className={`block aspect-square w-full overflow-hidden border-2 transition ${i === shownIndex ? 'border-burgundy' : 'border-transparent opacity-70 hover:opacity-100'}`}
+                  >
+                    <img src={imageUrl(photo.url, { w: 160, h: 160 })} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="flex flex-col justify-center lg:pt-12">

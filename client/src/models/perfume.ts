@@ -16,6 +16,13 @@ export interface PerfumeNotes {
   base: string[]
 }
 
+export const MAX_IMAGES = 4
+
+export interface PerfumeImage {
+  publicId: string
+  url: string
+}
+
 export interface Perfume {
   _id: string
   code: string
@@ -27,6 +34,8 @@ export interface Perfume {
   occasion: Occasion[]
   notes: PerfumeNotes
   description: string
+  // Photos from Cloudinary, the first is the cover. May be missing on older records.
+  images?: PerfumeImage[]
   inStock: boolean
   featured: boolean
 }

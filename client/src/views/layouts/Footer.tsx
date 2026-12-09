@@ -12,7 +12,7 @@ export default function Footer() {
       <div className="flex flex-col justify-between gap-8 border-t border-ink/10 py-12 md:flex-row md:items-end">
         <div>
           <Link to="/" className="font-display text-2xl">
-            Mini Spectra<span className="text-gold">.</span>
+            SpectraGuide<span className="text-gold">.</span>
           </Link>
           <p className="mt-3 text-sm text-muted">18ml pocket perfumes, personally curated in Kenya.</p>
         </div>
@@ -29,7 +29,7 @@ export default function Footer() {
         </div>
       </div>
       <p className="pb-10 text-xs leading-5 text-faint">
-        Mini Spectra is a fragrance catalog and consultation service. No payments are taken on this site. Designer
+        SpectraGuide is a fragrance catalog and consultation service. No payments are taken on this site. Designer
         names are used only to describe scent profiles.
       </p>
     </footer>

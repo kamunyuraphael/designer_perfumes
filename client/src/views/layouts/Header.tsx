@@ -36,7 +36,7 @@ export default function Header() {
               <Icon name="sparkle" className="h-4 w-4" />
             </span>
             <span className="font-display text-xl tracking-tight">
-              Mini Spectra<span className="text-gold">.</span>
+              SpectraGuide<span className="text-gold">.</span>
             </span>
           </Link>
 

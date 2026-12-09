@@ -8,6 +8,7 @@ export interface User {
   email: string
   phone?: string
   role: UserRole
+  createdAt?: string
 }
 
 interface Session {
@@ -22,6 +23,14 @@ export const authApi = {
   },
   async register(input: { name: string; email: string; password: string; phone?: string }): Promise<Session> {
     const { data } = await api.post<Session>('/auth/register', input)
+    return data
+  },
+  async setupStatus(): Promise<{ needsSetup: boolean; requiresSetupKey: boolean }> {
+    const { data } = await api.get<{ needsSetup: boolean; requiresSetupKey: boolean }>('/auth/setup-status')
+    return data
+  },
+  async setup(input: { name: string; email: string; password: string; setupKey?: string }): Promise<Session> {
+    const { data } = await api.post<Session>('/auth/setup', input)
     return data
   },
   async me(): Promise<User> {

@@ -36,7 +36,7 @@ export default function Header() {
               <Icon name="sparkle" className="h-4 w-4" />
             </span>
             <span className="font-display text-xl tracking-tight">
-              SpectraGuide<span className="text-gold">.</span>
+              Mini Spectra<span className="text-gold">.</span>
             </span>
           </Link>
 
@@ -52,6 +52,11 @@ export default function Header() {
             <a href={instagramUrl} target="_blank" rel="noreferrer" className="icon-button hidden sm:grid" aria-label="Instagram">
               <Icon name="instagram" />
             </a>
+            {(user?.role === 'owner' || user?.role === 'admin') && (
+              <Link to="/admin" className="nav-link hidden px-2 text-sm sm:block">
+                Admin
+              </Link>
+            )}
             {token ? (
               <NavLink to="/account" className="icon-button grid" aria-label="Your account" title={user?.name}>
                 <Icon name="user" />

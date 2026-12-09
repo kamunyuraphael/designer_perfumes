@@ -9,7 +9,7 @@ export default function Story() {
           </p>
         </div>
         <blockquote className="font-display text-4xl leading-[1.05] tracking-[-.035em] md:text-6xl">
-          “Fragrance should move with you through every mood, every room, every version of yourself.”
+          “Fragrance should move with you—through every mood, every room, every version of yourself.”
         </blockquote>
       </div>
     </section>

@@ -20,6 +20,18 @@ npm run lint
 | `src/utils/` | Scent labels and tints, safe localStorage |
 
 ## Routes
-`/` home (hero, catalog, scent finder, story) · `/perfume/:code` · `/login` · `/register` · `/account`
+`/` home (hero, catalog, scent finder, story) · `/perfume/:code` · `/login` · `/register` · `/account` · `/setup` (first-run owner creation, closes once an owner exists)
+
+### Admin panel (`/admin`, owner and admins only)
+| Page | What it does | Who |
+|---|---|---|
+| Overview | New leads, scent count, customers, quiz takers, latest leads, most recommended | Owner, admin |
+| Catalog | Add, edit and delete scents; switch In stock / Featured on the spot; search and stock filters | Owner, admin |
+| Leads | Every WhatsApp chat started, with the shortlist, note and message. Set new, contacted or closed; filter by status | Owner, admin |
+| Customers | Sign-ups with phone numbers (tap to open WhatsApp). Reset a password or remove an account | View: both. Reset and remove: owner |
+| Quiz insights | Popular families, occasions and genders, most recommended scents, recent results | Owner, admin |
+| Team | Add admins, reset their passwords, remove them | Owner |
+
+Customers who open `/admin` see a "team only" message, and logged-out visitors are sent to the login page.
 
 Design tokens (colours, fonts) live in `src/index.css` under `@theme`.

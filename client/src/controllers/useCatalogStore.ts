@@ -7,7 +7,14 @@ interface CatalogState {
   status: 'idle' | 'loading' | 'ready' | 'error'
   error: string | null
   load: (force?: boolean) => Promise<void>
+  // Used by the admin panel so the public catalog reflects edits without a reload
+  upsert: (perfume: Perfume) => void
+  drop: (code: string) => void
 }
+
+// Same order as the server: featured first, then by code
+const sorted = (list: Perfume[]) =>
+  [...list].sort((a, b) => Number(b.featured) - Number(a.featured) || a.code.localeCompare(b.code))
 
 // The whole catalog is small, so it is fetched once and filtered in the browser
 export const useCatalogStore = create<CatalogState>((set, get) => ({
@@ -25,4 +32,11 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
       set({ status: 'error', error: getErrorMessage(error, 'We could not load the scents right now.') })
     }
   },
+
+  upsert: (perfume) =>
+    set((s) => ({
+      perfumes: sorted([...s.perfumes.filter((p) => p.code !== perfume.code), perfume]),
+    })),
+
+  drop: (code) => set((s) => ({ perfumes: s.perfumes.filter((p) => p.code !== code) })),
 }))

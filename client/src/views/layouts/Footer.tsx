@@ -12,9 +12,9 @@ export default function Footer() {
       <div className="flex flex-col justify-between gap-8 border-t border-ink/10 py-12 md:flex-row md:items-end">
         <div>
           <Link to="/" className="font-display text-2xl">
-            SpectraGuide<span className="text-gold">.</span>
+            Mini Spectra<span className="text-gold">.</span>
           </Link>
-          <p className="mt-3 text-sm text-muted">Pocket perfumes(18ml), personally curated in Kenya.</p>
+          <p className="mt-3 text-sm text-muted">18ml pocket perfumes, personally curated in Kenya.</p>
         </div>
         <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
           <a href={instagramUrl} target="_blank" rel="noreferrer" className="nav-link">

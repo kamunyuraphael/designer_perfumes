@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../../controllers/useAuthStore'
+import { useRemote } from '../../controllers/useRemote'
+import { authApi } from '../../models/user'
 import { getErrorMessage } from '../../services/api'
 import Icon from '../components/Icon'
 
@@ -17,6 +19,8 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const login = useAuthStore((s) => s.login)
   const register = useAuthStore((s) => s.register)
 
+  // A brand-new install has no owner yet, so the login page points to the setup screen
+  const setupStatus = useRemote(() => authApi.setupStatus(), 'setup-status')
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' })
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -68,6 +72,14 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       </div>
 
       <form onSubmit={onSubmit} className="w-full max-w-lg bg-white/60 p-7 md:p-10" noValidate>
+        {setupStatus.data?.needsSetup && (
+          <p className="mb-6 border-l-2 border-gold bg-gold/10 px-4 py-3 text-sm">
+            No owner account exists yet.{' '}
+            <Link to="/setup" className="font-semibold underline underline-offset-4">
+              Set up your store
+            </Link>
+          </p>
+        )}
         {!isLogin && (
           <div>
             <label htmlFor="name" className="eyebrow">Your name</label>

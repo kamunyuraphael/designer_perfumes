@@ -15,6 +15,7 @@ interface AuthState {
   init: () => Promise<void>
   login: (email: string, password: string) => Promise<void>
   register: (input: { name: string; email: string; password: string; phone?: string }) => Promise<void>
+  setup: (input: { name: string; email: string; password: string; setupKey?: string }) => Promise<void>
   updateProfile: (input: { name?: string; email?: string; phone?: string }) => Promise<void>
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>
   deleteAccount: (password: string) => Promise<void>
@@ -56,6 +57,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     register: async (input) => {
       const { token, user } = await authApi.register(input)
+      startSession(token, user)
+    },
+
+    setup: async (input) => {
+      const { token, user } = await authApi.setup(input)
       startSession(token, user)
     },
 

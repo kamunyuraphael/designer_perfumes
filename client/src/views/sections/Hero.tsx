@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import heroImage from 'https://res.cloudinary.com/iprdnhzp/image/upload/v1796997300/perfume.hero_pfszah.jpg'
 import { useCatalogStore } from '../../controllers/useCatalogStore'
 import { FAMILY_LABEL } from '../../utils/scent'
 import Icon from '../components/Icon'
@@ -42,7 +41,7 @@ export default function Hero() {
 
       <div className="relative min-h-[520px] overflow-hidden rounded-[2px] bg-[#d9c5aa] lg:min-h-[680px]">
         <img
-          src={heroImage}
+          src={'https://res.cloudinary.com/iprdnhzp/image/upload/v1796997300/perfume.hero_pfszah.jpg'}
           alt="Pocket perfume bottle styled with burgundy silk and rose petals"
           className="h-full w-full object-cover"
           fetchPriority="high"

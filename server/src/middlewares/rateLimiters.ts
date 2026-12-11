@@ -27,4 +27,5 @@ export const apiLimiter = make(600, 'Too many requests, please slow down', 15);
 export const uploadLimiter = make(60, 'Too many upload requests, please try again shortly');
 export const registerLimiter = make(30, 'Too many sign-ups from this network, try again later', 60);
 export const chatLimiter = make(30, 'Too many chat requests, please try again shortly');
+export const commentLimiter = make(20, 'You are commenting too fast, please try again in a few minutes');
 export const consultationLimiter = make(40, 'Too many requests, please try again shortly');

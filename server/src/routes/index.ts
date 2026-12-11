@@ -2,11 +2,13 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import authRoutes from './authRoutes';
 import chatRoutes from './chatRoutes';
+import commentRoutes from './commentRoutes';
 import consultationRoutes from './consultationRoutes';
 import contactRoutes from './contactRoutes';
 import customerRoutes from './customerRoutes';
 import leadRoutes from './leadRoutes';
 import perfumeRoutes from './perfumeRoutes';
+import pricingRoutes from './pricingRoutes';
 import uploadRoutes from './uploadRoutes';
 import userRoutes from './userRoutes';
 
@@ -21,6 +23,8 @@ router.use('/chat', chatRoutes);
 router.use('/leads', leadRoutes);
 router.use('/customers', customerRoutes);
 router.use('/uploads', uploadRoutes);
+router.use('/pricing', pricingRoutes);
+router.use('/comments', commentRoutes);
 
 router.get('/health', (_req, res) => {
   res.json({

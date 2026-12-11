@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import type { RequestHandler } from 'express';
 import { env } from '../config/env';
 import { ChatLead } from '../models/ChatLead';
+import { Comment } from '../models/Comment';
 import { User } from '../models/User';
 import { ApiError } from '../utils/ApiError';
 import { safeEqual } from '../utils/safeEqual';
@@ -130,6 +131,7 @@ export const deleteMe: RequestHandler = async (req, res) => {
   }
 
   await ChatLead.deleteMany({ customer: user._id });
+  await Comment.deleteMany({ author: user._id });
   await user.deleteOne();
   res.json({ success: true, message: 'Your account has been deleted' });
 };

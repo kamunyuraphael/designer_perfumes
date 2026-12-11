@@ -3,10 +3,12 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { useAuthStore } from './controllers/useAuthStore'
 import AdminLayout from './views/admin/AdminLayout'
 import CatalogAdminPage from './views/admin/pages/CatalogAdminPage'
+import CommentsPage from './views/admin/pages/CommentsPage'
 import CustomersPage from './views/admin/pages/CustomersPage'
 import DashboardPage from './views/admin/pages/DashboardPage'
 import InsightsPage from './views/admin/pages/InsightsPage'
 import LeadsPage from './views/admin/pages/LeadsPage'
+import PricingPage from './views/admin/pages/PricingPage'
 import TeamPage from './views/admin/pages/TeamPage'
 import RequireStaff, { OwnerOnly } from './views/admin/RequireStaff'
 import Layout from './views/layouts/Layout'
@@ -47,6 +49,8 @@ export default function App() {
         >
           <Route index element={<DashboardPage />} />
           <Route path="catalog" element={<CatalogAdminPage />} />
+          <Route path="pricing" element={<PricingPage />} />
+          <Route path="comments" element={<CommentsPage />} />
           <Route path="leads" element={<LeadsPage />} />
           <Route path="customers" element={<CustomersPage />} />
           <Route path="insights" element={<InsightsPage />} />

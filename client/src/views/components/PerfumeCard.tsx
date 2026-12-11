@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import type { Perfume } from '../../models/perfume'
 import { FAMILY_LABEL, codeLabel, notesSummary, stockLabel } from '../../utils/scent'
 import PerfumePicture from './PerfumePicture'
+import PriceTag from './PriceTag'
 import SaveButton from './SaveButton'
 
 export default function PerfumeCard({ perfume }: { perfume: Perfume }) {
@@ -40,6 +41,7 @@ export default function PerfumeCard({ perfume }: { perfume: Perfume }) {
           Inspired by <em>{perfume.inspiredBy}</em>
         </p>
         <p className="mt-2 text-xs tracking-wide text-faint">{notesSummary(perfume)}</p>
+        <PriceTag line={perfume.line} className="mt-3" />
       </div>
     </article>
   )

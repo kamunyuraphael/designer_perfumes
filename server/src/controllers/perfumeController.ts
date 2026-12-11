@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'express';
 import { isValidObjectId, type QueryFilter } from 'mongoose';
 import { FAMILIES, GENDERS, OCCASIONS, PERFUME_LINES } from '../constants/perfume';
+import { Comment } from '../models/Comment';
 import { Perfume, type IPerfume } from '../models/Perfume';
 import { ApiError } from '../utils/ApiError';
 import { destroyImage, isOwnImageUrl } from '../utils/cloudinary';
@@ -115,6 +116,7 @@ export const deletePerfume: RequestHandler = async (req, res) => {
 
   const photoIds = perfume.images.map((img) => img.publicId);
   await perfume.deleteOne();
+  await Comment.deleteMany({ perfumeCode: perfume.code });
   photoIds.forEach((id) => void destroyImage(id));
   res.json({ success: true, message: `Removed ${perfume.spectraName} (${perfume.code})` });
 };

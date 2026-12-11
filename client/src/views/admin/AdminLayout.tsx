@@ -8,7 +8,9 @@ import Toaster from '../components/Toaster'
 const nav = [
   { to: '/admin', label: 'Overview', end: true },
   { to: '/admin/catalog', label: 'Catalog' },
+  { to: '/admin/pricing', label: 'Prices' },
   { to: '/admin/leads', label: 'Leads' },
+  { to: '/admin/comments', label: 'Comments' },
   { to: '/admin/customers', label: 'Customers' },
   { to: '/admin/insights', label: 'Quiz insights' },
   { to: '/admin/team', label: 'Team', ownerOnly: true },

@@ -57,3 +57,19 @@ Photos are stored on Cloudinary; MongoDB only keeps `{ publicId, url }` per phot
 How it works: `POST /api/uploads/sign` (staff only) returns a short-lived signature, the browser uploads the file straight to Cloudinary, and the admin form saves the resulting URL with the perfume. Only URLs from your own Cloudinary account are accepted. Photos removed from a perfume (or a deleted perfume) are deleted from Cloudinary on a best-effort basis.
 
 **Attaching the photos already in Cloudinary:** `npm run photos:attach` links the uploaded `spectra_guide` photos to their perfumes by number (add `-- --force` to replace existing photos). Edit the `PHOTOS` list in `src/seed/attachPhotos.ts` when you upload more.
+
+## Prices and comments
+
+| Method | Path | Who | What |
+|---|---|---|---|
+| GET | `/api/pricing` | anyone | Prices per line as shoppers see them now (`price`, `salePrice`, active offer) |
+| GET | `/api/pricing/settings` | staff | Raw prices and offer settings for the editor |
+| PUT | `/api/pricing` | staff | Save prices and the offer (`prices`, `promo: { active, label, prices, endsAt }`) |
+| GET | `/api/perfumes/:code/comments` | anyone | Comments on a scent, newest first (`?page=&limit=`) |
+| POST | `/api/perfumes/:code/comments` | logged in | Add a comment (2 to 500 characters, max 3 per person per scent) |
+| DELETE | `/api/comments/:id` | author or staff | Delete a comment |
+| GET | `/api/comments` | staff | All comments, for moderation |
+
+**Prices** are per collection in whole KES. Defaults on a fresh database: Gold 1,200 (Christmas offer 1,000), White 1,000 (offer 900), Standard has no price until you set one in **Admin > Prices**. The default offer runs through 10 January 2027. An offer needs a lower price than the regular one. `endsAt` is a date such as `2026-12-31` and means the end of that day in Nairobi time; after it the offer disappears by itself. Collections without a price show no price in the shop.
+
+**Comments** show only the first name and last initial publicly. They are removed when their scent or their author's account is deleted.

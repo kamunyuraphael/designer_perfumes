@@ -240,6 +240,92 @@ suite('API (needs MongoDB)', () => {
     });
   });
 
+  describe('pricing', () => {
+    it('serves the default prices and the Christmas offer to everyone', async () => {
+      const res = await call('GET', '/pricing');
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.json.lines.Gold, { price: 1200, salePrice: 1000 });
+      assert.deepEqual(res.json.lines.White, { price: 1000, salePrice: 900 });
+      assert.equal(res.json.promo.label, 'Christmas offer');
+    });
+
+    it('only staff can read the settings or change them', async () => {
+      assert.equal((await call('GET', '/pricing/settings')).status, 401);
+      assert.equal((await call('GET', '/pricing/settings', undefined, customerToken)).status, 403);
+      assert.equal((await call('PUT', '/pricing', {}, customerToken)).status, 403);
+      assert.equal((await call('GET', '/pricing/settings', undefined, adminToken)).status, 200);
+    });
+
+    it('rejects bad prices, then switching the offer off removes the sale prices', async () => {
+      assert.equal((await call('PUT', '/pricing', { prices: { Gold: -1 } }, adminToken)).status, 400);
+      assert.equal((await call('PUT', '/pricing', { prices: { Gold: 1000 }, promo: { active: true, prices: { Gold: 1000 } } }, adminToken)).status, 400);
+      const saved = await call('PUT', '/pricing', {
+        prices: { Gold: 1200, White: 1000 },
+        promo: { active: false, label: 'Christmas offer', prices: { Gold: 1000, White: 900 } },
+      }, adminToken);
+      assert.equal(saved.status, 200);
+      const res = await call('GET', '/pricing');
+      assert.equal(res.json.promo, null);
+      assert.deepEqual(res.json.lines.Gold, { price: 1200, salePrice: null });
+      await call('PUT', '/pricing', {
+        prices: { Gold: 1200, White: 1000 },
+        promo: { active: true, label: 'Christmas offer', prices: { Gold: 1000, White: 900 } },
+      }, adminToken);
+      assert.deepEqual((await call('GET', '/pricing')).json.lines.White, { price: 1000, salePrice: 900 });
+    });
+  });
+
+  describe('comments', () => {
+    let commentId = '';
+
+    it('anyone can read, only logged-in accounts can post', async () => {
+      assert.equal((await call('GET', '/perfumes/108/comments')).json.total, 0);
+      assert.equal((await call('POST', '/perfumes/108/comments', { text: 'Lovely scent' })).status, 401);
+      assert.equal((await call('GET', '/perfumes/12/comments')).status, 400);
+      assert.equal((await call('POST', '/perfumes/999/comments', { text: 'Lovely scent' }, customerToken)).status, 404);
+    });
+
+    it('validates the text and shows a short name', async () => {
+      assert.equal((await call('POST', '/perfumes/108/comments', { text: ' ' }, customerToken)).status, 400);
+      assert.equal((await call('POST', '/perfumes/108/comments', { text: 'x'.repeat(501) }, customerToken)).status, 400);
+      const res = await call('POST', '/perfumes/108/comments', { text: '  Smells amazing, lasted all day  ' }, customerToken);
+      assert.equal(res.status, 201);
+      assert.equal(res.json.data.text, 'Smells amazing, lasted all day');
+      assert.match(res.json.data.authorName, /^\S+( \S\.)?$/);
+      assert.equal(res.json.data.email, undefined);
+      commentId = res.json.data._id;
+      const list = await call('GET', '/perfumes/108/comments');
+      assert.equal(list.json.total, 1);
+      assert.equal(list.json.data[0].email, undefined);
+    });
+
+    it('caps comments per person per scent', async () => {
+      assert.equal((await call('POST', '/perfumes/108/comments', { text: 'Second one' }, customerToken)).status, 201);
+      assert.equal((await call('POST', '/perfumes/108/comments', { text: 'Third one' }, customerToken)).status, 201);
+      assert.equal((await call('POST', '/perfumes/108/comments', { text: 'Fourth one' }, customerToken)).status, 409);
+    });
+
+    it('authors delete their own, staff delete any, strangers cannot', async () => {
+      assert.equal((await call('DELETE', `/comments/${commentId}`)).status, 401);
+      assert.equal((await call('DELETE', '/comments/not-an-id', undefined, customerToken)).status, 400);
+      assert.equal((await call('DELETE', `/comments/${commentId}`, undefined, adminToken)).status, 200);
+      const mine = await call('GET', '/perfumes/108/comments');
+      assert.equal(mine.json.total, 2);
+      assert.equal((await call('GET', '/comments')).status, 401);
+      assert.equal((await call('GET', '/comments', undefined, customerToken)).status, 403);
+      const all = await call('GET', '/comments', undefined, adminToken);
+      assert.equal(all.json.total, 2);
+      assert.equal((await call('DELETE', `/comments/${mine.json.data[0]._id}`, undefined, customerToken)).status, 200);
+    });
+
+    it('comments disappear with their perfume and with their author', async () => {
+      await call('POST', '/perfumes', { ...PERFUME_CATALOG[0], code: '911', images: [] }, adminToken);
+      await call('POST', '/perfumes/911/comments', { text: 'Soon gone' }, customerToken);
+      await call('DELETE', '/perfumes/911', undefined, adminToken);
+      assert.equal((await call('GET', '/perfumes/911/comments')).json.total, 0);
+    });
+  });
+
   describe('passwords and account deletion', () => {
     it('a password change signs out older tokens and returns a fresh one', async () => {
       assert.equal((await call('PUT', '/auth/password', { currentPassword: 'wrong-wrong', newPassword: 'newpassword1' }, customerToken)).status, 400);
@@ -256,6 +342,7 @@ suite('API (needs MongoDB)', () => {
       assert.equal((await call('DELETE', '/auth/me', { password: 'password123' }, ownerToken)).status, 400);
       assert.equal((await call('DELETE', '/auth/me', { password: 'newpassword1' }, customerToken)).status, 200);
       assert.equal((await call('GET', '/leads', undefined, adminToken)).json.total, 0);
+      assert.equal((await call('GET', '/comments', undefined, adminToken)).json.total, 0);
     });
   });
 });

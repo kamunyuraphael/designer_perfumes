@@ -10,6 +10,9 @@ import { FAMILY_LABEL, codeLabel, stockLabel } from '../../utils/scent'
 import Icon from '../components/Icon'
 import PerfumePicture from '../components/PerfumePicture'
 import PerfumeCard from '../components/PerfumeCard'
+import { OfferEnds } from '../components/OfferBanner'
+import PriceTag, { PromoBadge } from '../components/PriceTag'
+import Comments from '../sections/Comments'
 import NotFoundPage from './NotFoundPage'
 
 const TIERS = [
@@ -126,7 +129,14 @@ export default function PerfumePage() {
             </span>
           </div>
 
-          <p className="mt-8 max-w-xl text-base leading-7 text-[#5f5554]">{perfume.description}</p>
+          <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <PriceTag line={perfume.line} size="lg" />
+            <PromoBadge />
+          </div>
+          <OfferEnds className="mt-1" />
+          <p className="mt-1 text-xs text-faint">18ml pocket perfume. Message us on WhatsApp to order.</p>
+
+          <p className="mt-6 max-w-xl text-base leading-7 text-[#5f5554]">{perfume.description}</p>
 
           <dl className="mt-9 max-w-xl divide-y divide-ink/10 border-y border-ink/10">
             {TIERS.map((tier) => (
@@ -157,6 +167,8 @@ export default function PerfumePage() {
           </div>
         </div>
       </div>
+
+      <Comments code={perfume.code} />
 
       {similar.length > 0 && (
         <section className="mx-auto max-w-[1440px] px-5 pb-20 pt-10 md:px-10 lg:px-16">

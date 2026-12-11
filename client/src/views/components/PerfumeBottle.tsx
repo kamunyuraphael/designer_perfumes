@@ -14,9 +14,9 @@ export default function PerfumeBottle({ tint, code, className = '' }: Props) {
         <div className="bottle-neck" />
         <div className="bottle-glass">
           <div className="bottle-label">
-            <span>MINI</span>
+            <span>No.</span>
             <strong>{code}</strong>
-            <small>SPECTRA</small>
+            <small>SG</small>
           </div>
         </div>
       </div>

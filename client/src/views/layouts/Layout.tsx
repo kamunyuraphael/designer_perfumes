@@ -2,10 +2,12 @@ import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useCatalogStore } from '../../controllers/useCatalogStore'
 import { useContactStore } from '../../controllers/useContactStore'
+import { usePricingStore } from '../../controllers/usePricingStore'
 import { useWhatsAppChat } from '../../controllers/useWhatsAppChat'
 import { useShortlistStore } from '../../controllers/useShortlistStore'
 import { useQuizStore } from '../../controllers/useQuizStore'
 import Icon from '../components/Icon'
+import OfferBanner from '../components/OfferBanner'
 import Toaster from '../components/Toaster'
 import Footer from './Footer'
 import Header from './Header'
@@ -27,6 +29,7 @@ function ScrollManager() {
 export default function Layout() {
   const loadCatalog = useCatalogStore((s) => s.load)
   const loadContact = useContactStore((s) => s.load)
+  const loadPricing = usePricingStore((s) => s.load)
   const whatsappAvailable = useContactStore((s) => s.whatsappAvailable)
   const codes = useShortlistStore((s) => s.codes)
   const quizResult = useQuizStore((s) => s.result)
@@ -35,7 +38,8 @@ export default function Layout() {
   useEffect(() => {
     void loadCatalog()
     void loadContact()
-  }, [loadCatalog, loadContact])
+    void loadPricing()
+  }, [loadCatalog, loadContact, loadPricing])
 
   return (
     <div className="min-h-screen bg-cream text-ink">
@@ -43,6 +47,7 @@ export default function Layout() {
         Skip to content
       </a>
       <ScrollManager />
+      <OfferBanner />
       <Header />
       <main id="main">
         <Outlet />

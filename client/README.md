@@ -43,3 +43,9 @@ Staff add photos in **Admin > Catalog > Add/Edit scent > Photos** (up to 4, firs
 Delivery URLs get `f_auto,q_auto` so each device receives a small, modern image format.
 
 **Photo guidelines:** portrait about 4:5, bottle centred, plain light background, soft daylight, at least 1200 px tall, under 10 MB each (Cloudinary free plan limit). Take the cover shot straight on; use the other three for angle, box and scale.
+
+## Prices and comments
+
+- **Prices:** every scent card, the scent page and the shortlist show the price of its collection. While the offer runs, the offer price is shown with the regular price crossed out and an offer badge on the scent page. Owners and admins change prices, the offer name and the last day in **Admin > Prices**.
+- **Comments:** each scent page has a comments section. Anyone can read; posting needs a login. People can delete their own comments, and staff moderate everything in **Admin > Comments**.
+- **Countdown:** while an offer has a last day, a banner above the header and the scent page show a live countdown. When it reaches zero the banner disappears and prices go back to normal.

@@ -1,6 +1,7 @@
 import type { RequestHandler } from 'express';
 import { isValidObjectId } from 'mongoose';
 import { ChatLead } from '../models/ChatLead';
+import { Comment } from '../models/Comment';
 import { User } from '../models/User';
 import { ApiError } from '../utils/ApiError';
 import { cleanString, requirePassword } from '../utils/validators';
@@ -48,6 +49,7 @@ export const deleteUser: RequestHandler = async (req, res) => {
   }
 
   await ChatLead.deleteMany({ customer: target._id });
+  await Comment.deleteMany({ author: target._id });
   await target.deleteOne();
   res.json({ success: true, message: `Removed ${target.email}` });
 };

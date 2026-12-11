@@ -9,6 +9,7 @@ import { useWhatsAppChat } from '../../controllers/useWhatsAppChat'
 import { codeLabel } from '../../utils/scent'
 import Icon from '../components/Icon'
 import PerfumeThumb from '../components/PerfumeThumb'
+import PriceTag from '../components/PriceTag'
 
 export default function ShortlistDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const codes = useShortlistStore((s) => s.codes)
@@ -94,6 +95,7 @@ export default function ShortlistDrawer({ open, onClose }: { open: boolean; onCl
                     <p className="truncate text-xs text-muted">
                       {codeLabel(perfume.code)} · Inspired by {perfume.inspiredBy}
                     </p>
+                    <PriceTag line={perfume.line} className="mt-1" />
                     {!perfume.inStock && <p className="mt-1 text-[10px] uppercase tracking-[.12em] text-burgundy">Restocking soon</p>}
                   </div>
                   <button

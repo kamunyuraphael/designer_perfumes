@@ -10,6 +10,8 @@ import { escapeRegex, parseBool, parsePagination, pickEnum, requirePassword } fr
 import { ApiError } from '../../src/utils/ApiError';
 import { env } from '../../src/config/env';
 import { Perfume } from '../../src/models/Perfume';
+import { DEFAULT_PRICING, endOfDayNairobi, parsePricingInput, shortName, toPublicPricing } from '../../src/utils/pricing';
+import { Comment } from '../../src/models/Comment';
 import { MAX_IMAGES, isCloudinaryConfigured, isOwnImageUrl, signParams } from '../../src/utils/cloudinary';
 
 const perfume = (over = {}) => ({
@@ -133,5 +135,70 @@ describe('cloudinary', () => {
     assert.ok(new Perfume({ ...base, images: Array.from({ length: MAX_IMAGES + 1 }, (_, i) => photo(i)) }).validateSync());
     assert.ok(new Perfume({ ...base, images: [{ publicId: 'x', url: 'https://example.com/a.jpg' }] }).validateSync());
     assert.deepEqual(new Perfume({ ...base }).images.length, 0);
+  });
+});
+
+describe('pricing', () => {
+  const christmas = new Date('2026-12-10T12:00:00Z');
+
+  it('ships with the agreed prices and Christmas offer', () => {
+    const p = toPublicPricing(DEFAULT_PRICING, christmas);
+    assert.deepEqual(p.lines.Gold, { price: 1200, salePrice: 1000 });
+    assert.deepEqual(p.lines.White, { price: 1000, salePrice: 900 });
+    assert.deepEqual(p.lines.Standard, { price: null, salePrice: null });
+    assert.equal(p.promo?.label, 'Christmas offer');
+    assert.equal(p.promo?.endsAt?.toISOString(), '2027-01-10T20:59:59.000Z');
+    assert.equal(toPublicPricing(DEFAULT_PRICING, new Date('2027-01-11T00:00:00+03:00')).promo, null);
+    assert.equal(p.currency, 'KES');
+  });
+
+  it('hides the offer when it is switched off or has ended', () => {
+    const off = { ...DEFAULT_PRICING, promo: { ...DEFAULT_PRICING.promo, active: false } };
+    assert.equal(toPublicPricing(off, christmas).promo, null);
+    assert.equal(toPublicPricing(off, christmas).lines.Gold.salePrice, null);
+    const ended = { ...DEFAULT_PRICING, promo: { ...DEFAULT_PRICING.promo, endsAt: endOfDayNairobi('2026-12-09') } };
+    assert.equal(toPublicPricing(ended, christmas).promo, null);
+    const lastDay = { ...DEFAULT_PRICING, promo: { ...DEFAULT_PRICING.promo, endsAt: endOfDayNairobi('2026-12-10') } };
+    assert.ok(toPublicPricing(lastDay, new Date('2026-12-10T21:00:00Z')).promo === null, 'ended at midnight Nairobi');
+    assert.ok(toPublicPricing(lastDay, new Date('2026-12-10T20:00:00Z')).promo !== null, 'still valid at 23:00 Nairobi');
+  });
+
+  it('ignores an offer price that is not lower', () => {
+    const odd = { ...DEFAULT_PRICING, promo: { ...DEFAULT_PRICING.promo, prices: { Gold: 1500, White: 900, Standard: null } } };
+    assert.equal(toPublicPricing(odd, christmas).lines.Gold.salePrice, null);
+  });
+
+  it('validates the editor input', () => {
+    const ok = parsePricingInput({
+      prices: { Gold: '1200', White: 1000, Standard: '' },
+      promo: { active: true, label: ' Christmas offer ', prices: { Gold: 1000, White: 900 }, endsAt: '2026-12-31' },
+    });
+    assert.equal(ok.prices.Gold, 1200);
+    assert.equal(ok.prices.Standard, null);
+    assert.equal(ok.promo.label, 'Christmas offer');
+    assert.equal(ok.promo.endsAt?.toISOString(), '2026-12-31T20:59:59.000Z');
+    assert.throws(() => parsePricingInput({ prices: { Gold: -5 } }), ApiError);
+    assert.throws(() => parsePricingInput({ prices: { Gold: 12.5 } }), ApiError);
+    assert.throws(() => parsePricingInput({ prices: { Gold: 'abc' } }), ApiError);
+    assert.throws(() => parsePricingInput({ prices: { Gold: 1000 }, promo: { prices: { Gold: 1000 } } }), ApiError);
+    assert.throws(() => parsePricingInput({ prices: { Gold: 1000 }, promo: { endsAt: '31/12/2026' } }), ApiError);
+    assert.throws(() => parsePricingInput({ promo: { prices: { Gold: 900 } } }), ApiError);
+  });
+});
+
+describe('comments', () => {
+  it('shows first name and last initial only', () => {
+    assert.equal(shortName('Amina Wanjiru'), 'Amina W.');
+    assert.equal(shortName('  Raphael Kamau Kamunyu '), 'Raphael K.');
+    assert.equal(shortName('Wanjiku'), 'Wanjiku');
+    assert.equal(shortName('   '), 'Customer');
+  });
+
+  it('validates the comment model', () => {
+    const base = { perfumeCode: '108', author: new Comment().id, authorName: 'Amina W.', text: 'Lovely and long lasting' };
+    assert.equal(new Comment(base).validateSync(), undefined);
+    assert.ok(new Comment({ ...base, text: 'x' }).validateSync());
+    assert.ok(new Comment({ ...base, text: 'x'.repeat(501) }).validateSync());
+    assert.ok(new Comment({ ...base, perfumeCode: '12' }).validateSync());
   });
 });

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import heroImage from '../../assets/perfume.hero.jpg'
+import heroImage from 'https://res.cloudinary.com/iprdnhzp/image/upload/v1796997300/perfume.hero_pfszah.jpg'
 import { useCatalogStore } from '../../controllers/useCatalogStore'
 import { FAMILY_LABEL } from '../../utils/scent'
 import Icon from '../components/Icon'
